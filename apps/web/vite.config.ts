@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import { defaultClientConditions } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -6,6 +7,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     // @rakushifu/core を dist ではなく src の TS から読む（packages/core/package.json の exports）
     conditions: ['rakushifu-source', ...defaultClientConditions],
   },

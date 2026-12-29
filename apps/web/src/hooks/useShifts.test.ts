@@ -4,13 +4,40 @@ import { useShifts } from './useShifts';
 
 const COOKIE_KEY = 'rakushifu-cookies';
 
-describe('useShifts 認証切れハンドリング', () => {
+describe('useShifts', () => {
   beforeEach(() => {
     sessionStorage.clear();
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('月を移動してから前月の応答が届いても表示月の結果を保持する', async () => {
+    sessionStorage.setItem(COOKIE_KEY, 'dummy-cookie');
+    let resolveMarch!: (response: Response) => void;
+    const march = new Promise<Response>((resolve) => {
+      resolveMarch = resolve;
+    });
+    const response = (date: string) =>
+      Response.json({ user_submit_terms: [{ schedules: [{ date }] }] });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockReturnValueOnce(march).mockResolvedValueOnce(response('2026-04-03'))
+    );
+    const { result } = renderHook(() => useShifts());
+    let previous: Promise<void>;
+    await act(async () => {
+      previous = result.current.fetchShifts(2026, 3);
+      await result.current.fetchShifts(2026, 4);
+    });
+    expect(result.current.loading).toBe(false);
+    await act(async () => {
+      resolveMarch(response('2026-03-01'));
+      await previous;
+    });
+    expect(result.current.schedules).toEqual([{ date: '2026-04-03' }]);
   });
 
   it('401 応答で sessionStorage をクリアし onUnauthorized を呼ぶ', async () => {

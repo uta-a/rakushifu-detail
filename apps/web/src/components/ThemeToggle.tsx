@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../hooks/useTheme';
 import type { Theme } from '../lib/theme';
-import { cn } from '../lib/cn';
+import { Button } from './ui/button';
 
 const OPTIONS: { value: Theme; label: string; Icon: typeof Sun }[] = [
   { value: 'light', label: 'ライト', Icon: Sun },
@@ -21,9 +21,7 @@ export function ThemeToggle() {
   const moveTo = (index: number) => {
     const next = OPTIONS[(index + OPTIONS.length) % OPTIONS.length].value;
     setTheme(next);
-    groupRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-theme-value="${next}"]`)
-      ?.focus();
+    groupRef.current?.querySelector<HTMLButtonElement>(`[data-theme-value="${next}"]`)?.focus();
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -46,13 +44,15 @@ export function ThemeToggle() {
       role="radiogroup"
       aria-label="配色テーマ"
       onKeyDown={handleKeyDown}
-      className="bg-muted inline-flex items-center gap-0.5 rounded-full p-0.5"
+      className="inline-flex items-center"
     >
       {OPTIONS.map(({ value, label, Icon }) => {
         const selected = theme === value;
         return (
-          <button
+          <Button
             key={value}
+            variant={selected ? 'secondary' : 'ghost'}
+            size="icon"
             type="button"
             role="radio"
             data-theme-value={value}
@@ -61,17 +61,12 @@ export function ThemeToggle() {
             title={label}
             tabIndex={selected ? 0 : -1}
             onClick={() => setTheme(value)}
-            className={cn(
-              'inline-flex h-8 w-8 items-center justify-center rounded-full',
-              'transition-colors duration-150 ease-out',
-              'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              selected
-                ? 'bg-background text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
+            className={
+              selected ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'
+            }
           >
             <Icon className="size-4" aria-hidden="true" />
-          </button>
+          </Button>
         );
       })}
     </div>

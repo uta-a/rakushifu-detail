@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { CalendarDays, ClipboardList, Wallet } from 'lucide-react';
 import { ShiftCalendar } from './ShiftCalendar';
 import { Dashboard } from './Dashboard';
 import { ShiftSubmit } from './ShiftSubmit';
@@ -13,9 +12,9 @@ type TabKey = 'calendar' | 'salary' | 'submit';
 const TAB_PREFIX = 'main';
 
 const TABS: TabItem<TabKey>[] = [
-  { value: 'calendar', label: 'カレンダー', icon: <CalendarDays aria-hidden="true" /> },
-  { value: 'salary', label: '給与計算', icon: <Wallet aria-hidden="true" /> },
-  { value: 'submit', label: 'シフト管理', icon: <ClipboardList aria-hidden="true" /> },
+  { value: 'calendar', label: 'カレンダー' },
+  { value: 'salary', label: '給与計算' },
+  { value: 'submit', label: 'シフト管理' },
 ];
 
 interface MainTabsProps {
@@ -45,23 +44,22 @@ export function MainTabs({ onSessionExpired }: MainTabsProps) {
 
   return (
     <div className="bg-background min-h-screen">
-      <header className="bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-        <div className="mx-auto max-w-3xl px-4 pt-3 pb-2">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h1 className="text-base font-semibold tracking-tight">らくしふツール</h1>
-            <ThemeToggle />
-          </div>
+      <header className="bg-background sticky top-0 z-10 border-b">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-y-1 px-4 py-2 sm:px-6 md:flex-nowrap md:gap-8 md:py-3 lg:px-8">
+          <h1 className="text-base font-semibold tracking-tight sm:text-lg">らくしふツール</h1>
           <Tabs
+            className="order-last md:order-none md:mr-auto md:w-auto"
             items={TABS}
             value={active}
             onValueChange={handleTabChange}
             idPrefix={TAB_PREFIX}
             label="機能切り替え"
           />
+          <ThemeToggle />
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-5 sm:py-6">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <TabPanel idPrefix={TAB_PREFIX} value={active}>
           {active === 'calendar' && <ShiftCalendar onSessionExpired={onSessionExpired} />}
           {active === 'salary' && <Dashboard onSessionExpired={onSessionExpired} />}

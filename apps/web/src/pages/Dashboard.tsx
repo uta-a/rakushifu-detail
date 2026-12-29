@@ -1,45 +1,56 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
-import { useShifts } from '../hooks/useShifts';
+import { calcMonthlySalary, shiftMonth, type SalarySettings } from '@rakushifu/core';
+import { useMonthShifts } from '../hooks/useShifts';
+import { readSalarySettings } from '../lib/salarySettings';
 import { Settings } from '../components/Settings';
 import { ShiftTable } from '../components/ShiftTable';
 import { SalarySummary } from '../components/SalarySummary';
 import { MonthNav } from '../components/MonthNav';
+import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Alert, AlertDescription } from '../components/ui/alert';
 import { Skeleton, SkeletonGroup } from '../components/ui/skeleton';
-import type { SalarySettings } from '@rakushifu/core';
-import { calcMonthlySalary } from '@rakushifu/core';
 
 interface DashboardProps {
   onSessionExpired: () => void;
 }
 
-/** 取得中も高さを保ち、画面が跳ねないようにする */
+function currentMonth() {
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+}
+
+const resultsLayout = 'grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]';
+
 function SalarySkeleton() {
   return (
-    <SkeletonGroup label="シフトデータを取得中" className="space-y-5">
+    <SkeletonGroup label="シフトデータを取得中" className={resultsLayout}>
       <Card>
-        <CardContent className="space-y-5">
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-10 w-44" />
+        <CardHeader>
+          <CardTitle as="h3">見込み給与</CardTitle>
+        </CardHeader>
+        <CardContent padding="below-header" className="space-y-5">
+          <Skeleton className="h-10 w-44" />
+          <div className="flex gap-6 sm:gap-10">
+            <Skeleton className="h-12 w-16" />
+            <Skeleton className="h-12 w-28" />
           </div>
-          <Skeleton className="h-[4.5rem] w-full" />
-          <div className="space-y-3 border-t pt-4">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
+          <div className="space-y-6 border-t pt-3">
+            {Array.from({ length: 3 }, (_, i) => (
+              <Skeleton key={i} className="h-5 w-full" />
+            ))}
           </div>
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>シフト一覧</CardTitle>
+          <CardTitle as="h3">シフト一覧</CardTitle>
         </CardHeader>
-        <CardContent padding="below-header" className="space-y-2.5">
-          {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-6 w-full" />
+        <CardContent padding="below-header" className="space-y-5">
+          <Skeleton className="h-5 w-full" />
+          {Array.from({ length: 7 }, (_, i) => (
+            <Skeleton key={i} className="h-10 w-full sm:h-5" />
           ))}
         </CardContent>
       </Card>
@@ -47,72 +58,68 @@ function SalarySkeleton() {
   );
 }
 
-export function Dashboard({ onSessionExpired }: DashboardProps) {
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [settings, setSettings] = useState<SalarySettings>({ hourlyRate: 1200, transportCost: 0 });
-  const { schedules, loading, error, fetchShifts } = useShifts(onSessionExpired);
+interface MonthlySalaryProps extends DashboardProps {
+  year: number;
+  month: number;
+  settings: SalarySettings;
+}
 
-  useEffect(() => {
-    fetchShifts(year, month);
-  }, [year, month, fetchShifts]);
+function MonthlySalary({ year, month, settings, onSessionExpired }: MonthlySalaryProps) {
+  const { schedules, loading, error, retry } = useMonthShifts(year, month, onSessionExpired);
+  if (loading) return <SalarySkeleton />;
 
-  const handlePrevMonth = () => {
-    if (month === 1) {
-      setYear((y) => y - 1);
-      setMonth(12);
-    } else {
-      setMonth((m) => m - 1);
-    }
-  };
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle aria-hidden="true" />
+        <AlertDescription className="gap-3">
+          <p>{error}</p>
+          <Button variant="outline" size="sm" className="text-foreground" onClick={retry}>
+            再試行
+          </Button>
+        </AlertDescription>
+      </Alert>
+    );
+  }
 
-  const handleNextMonth = () => {
-    if (month === 12) {
-      setYear((y) => y + 1);
-      setMonth(1);
-    } else {
-      setMonth((m) => m + 1);
-    }
-  };
-
-  const handleSettingsChange = useCallback((s: SalarySettings) => {
-    setSettings(s);
-  }, []);
-
-  const salaryResult = useMemo(
-    () => calcMonthlySalary(schedules, settings),
-    [schedules, settings]
+  const result = calcMonthlySalary(schedules, settings);
+  return (
+    <div className={resultsLayout}>
+      <SalarySummary result={result} />
+      <Card className="min-w-0 overflow-hidden">
+        <CardHeader className="pb-3">
+          <CardTitle as="h3">シフト一覧</CardTitle>
+        </CardHeader>
+        <CardContent padding="none">
+          <ShiftTable shifts={result.shifts} />
+        </CardContent>
+      </Card>
+    </div>
   );
+}
+
+export function Dashboard({ onSessionExpired }: DashboardProps) {
+  const [{ year, month }, setMonth] = useState(currentMonth);
+  const [settings, setSettings] = useState(readSalarySettings);
 
   return (
     <div className="space-y-5">
-      <Settings onChange={handleSettingsChange} />
-
-      <MonthNav as="h2" year={year} month={month} onPrev={handlePrevMonth} onNext={handleNextMonth} />
-
-      {error && (
-        <Alert variant="destructive">
-          <AlertCircle aria-hidden="true" />
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      {loading && !error && <SalarySkeleton />}
-
-      {!loading && !error && (
-        <>
-          <SalarySummary result={salaryResult} />
-          <Card>
-            <CardHeader>
-              <CardTitle>シフト一覧</CardTitle>
-            </CardHeader>
-            <CardContent padding="below-header">
-              <ShiftTable shifts={salaryResult.shifts} />
-            </CardContent>
-          </Card>
-        </>
-      )}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <MonthNav
+          year={year}
+          month={month}
+          onPrev={() => setMonth(shiftMonth(year, month, -1))}
+          onNext={() => setMonth(shiftMonth(year, month, 1))}
+          onToday={() => setMonth(currentMonth())}
+        />
+        <Settings settings={settings} onChange={setSettings} />
+      </div>
+      <MonthlySalary
+        year={year}
+        month={month}
+        settings={settings}
+        onSessionExpired={onSessionExpired}
+      />
     </div>
   );
 }

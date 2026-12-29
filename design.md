@@ -13,13 +13,13 @@ modern-minimal（shadcn/ui の系譜）。情報密度の高い業務画面で�
 3タブとも **Workbench**。共通の骨格は次のとおり。
 
 ```
-sticky header（タイトル + テーマ切替 / segmented control タブ）
-└ main（max-w-3xl・px-4）
-   └ 操作行（月送り or 日付選択 or 設定）
-   └ Card 群（space-y-5）
+sticky header（タイトル / 3タブ / テーマ切替。狭幅でタブは2行目）
+└ main（max-w-7xl・px-4 sm:px-6 lg:px-8）
+   └ 操作行（月送り・月間集計・設定など）
+   └ 本文（PCでは一覧と詳細を横に、狭幅では縦に）
 ```
 
-タブごとに変えてよいのは Card の中身だけ。ヘッダー・余白・Card の見た目は共通。
+カレンダーは `docs/design/layout.png` の配置を基準に、月間集計の下に月グリッドと選択日の詳細を並べる。モックの配色や装飾は使わない。ヘッダー・余白・Card の見た目は共通。
 
 ## Theme
 
@@ -35,6 +35,7 @@ shadcn/ui neutral（OKLCH）。値の定義は `src/index.css` の `:root` / `.d
 | `--primary` | `oklch(0.205 0 0)` | `oklch(0.922 0 0)` |
 | `--muted` | `oklch(0.97 0 0)` | `oklch(0.269 0 0)` |
 | `--muted-foreground` | `oklch(0.556 0 0)` | `oklch(0.708 0 0)` |
+| Webの `text-muted-foreground` | 上記に前景色を10%混ぜる | 同左 |
 | `--destructive` | `oklch(0.577 0.245 27.325)` | `oklch(0.704 0.191 22.216)` |
 | `--border` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 12%)` |
 | `--input` | `oklch(0.922 0 0)` | `oklch(1 0 0 / 18%)` |
@@ -86,9 +87,9 @@ shadcn/ui neutral（OKLCH）。値の定義は `src/index.css` の `:root` / `.d
 | 役割 | クラス |
 | --- | --- |
 | 画面の主役の数値（給料合計など） | `text-4xl font-semibold tracking-tight tabular` |
-| セクションの主数値（月・時刻） | `text-xl` 〜 `text-2xl font-semibold tracking-tight` |
+| セクションの主数値（月・時刻） | `text-lg` 〜 `text-3xl font-semibold tracking-tight` |
 | アプリタイトル | `text-base font-semibold tracking-tight` |
-| Card 見出し | `text-sm font-semibold tracking-tight`（`CardTitle` は muted） |
+| Card 見出し | `text-sm` 〜 `text-base font-semibold tracking-tight` |
 | 本文・表 | `text-sm` |
 | 補足 | `text-xs text-muted-foreground` |
 
@@ -99,25 +100,21 @@ shadcn/ui neutral（OKLCH）。値の定義は `src/index.css` の `:root` / `.d
 
 ## Spacing / Radius
 
-- `--radius: 0.625rem`。Card・Dialog = `rounded-lg`、ボタン・入力 = `rounded-md`、
-  Badge・丸印 = `rounded-full`。この3段階以外を使わない。
+- `--radius: 0.625rem`。Web版は Card = `rounded-xl`、Dialog = `rounded-lg`、ボタン・入力 = `rounded-md`、Badge・丸印 = `rounded-full`。
 - Card 間は `space-y-5`。Card 内パディングは `CardContent` の `padding` プロップで選ぶ
-  （`default` / `below-header` / `none`）。**className に `p-*` を渡さない**
-  — `cn()` は tailwind-merge を通さない単純結合なので、生成CSSの並び順で
-  `sm:p-6` が後勝ちし、意図した値が効かない。
+  （`default` / `below-header` / `none`）。`cn()` は `clsx` と `tailwind-merge` で結合。レスポンシブ指定の上書きには同じブレークポイントを使う。
 - タップ領域は最小 44px（`h-11`）。密度優先の箇所のみ `h-9`。
-  ヘッダー内の補助的なアイコン群（`ThemeToggle`）のみ `h-8` を許容する。
+  `ThemeToggle` は 44px、タブはタッチ環境で 44px にする。
 
 ## Surface
 
 面の言語は1つだけ。
 
 ```
-border + bg-card + rounded-lg（影なし）
+border + bg-card + rounded-xl + shadow-sm
 ```
 
-`shadow-lg` は使わない。影は「浮いているもの」（Popover / Dialog = `shadow-md`、
-segmented control の選択タブ = `shadow-xs`）に限る。
+影は shadcn/ui 標準の範囲（入力・選択タブ = `shadow-xs`、Card = `shadow-sm`、Popover / Dialog = `shadow-md`）で使う。
 
 重なりの順序は3段だけ。`z-10` = sticky なヘッダーとフッター、`z-20` = Popover、
 モーダルは `<dialog>` の showModal()（top layer なので z-index を持たない）。
@@ -139,13 +136,12 @@ segmented control の選択タブ = `shadow-xs`）に限る。
 
 すべてのインタラクティブ要素に必須。
 
-- `:focus-visible` → `focus-visible:ring-[3px] focus-visible:ring-ring/50`。
-  リングはアニメーションさせない。
-- `disabled` → `disabled:opacity-50 disabled:pointer-events-none`。
+- `:focus-visible` は前景色の 2px アウトラインを即時に表示。入力・カレンダーは内側に置き、選択日は反転色にする。入力枠は `border-field-edge`（前景色とカードの混色）で、通常の罫線よりも明瞭にする。
+- `disabled` はネイティブの属性、半透明、禁止カーソルを併用する。
 - 読み込み中 → **Skeleton**（スピナーは使わない）。高さを保ち、画面を跳ねさせない。
   Skeleton は空の `div` で読み上げ対象が無いため、必ず `SkeletonGroup` で包んで
   `label` を渡す（`aria-busy` と sr-only テキストが付く）。
-  例外はボタン内の送信中表示のみ（`LoginForm` の `Loader2`）。ボタンの幅は変えない。
+  送信中はボタンを無効にし、ラベルを「ログイン中…」「提出中…」などに切り替える。
 - エラー → `Alert variant="destructive"`。文言をベタ書きしない。
 - 空状態 → Card 内に lucide アイコン + 1行の説明（`min-h-32` で高さを揃える）。
 
@@ -159,7 +155,8 @@ segmented control の選択タブ = `shadow-xs`）に限る。
 | `button.tsx` | variant: default / secondary / outline / ghost / destructive、size: default / sm / lg / icon |
 | `card.tsx` | Card / CardHeader / CardTitle（`as` で h2・h3）/ CardContent（`padding` プロップ） |
 | `input.tsx` `label.tsx` | フォーム |
-| `select.tsx` | ネイティブ `<select>` を Input と同じ見た目に揃えたもの。時刻など選択肢が確定している入力に使う。面だけは `--input-background` ではなく `--popover` を使う（ブラウザが開いた一覧の背景に select 自身の background-color を使うため、ダークの半透明な白だと一覧が白く潰れる） |
+| `table.tsx` / `separator.tsx` | 明細表 / 区切り線 |
+| `native-select.tsx`（`select.tsx` からも利用可） | ネイティブ `<select>` を Input と同じ見た目に揃えたもの。時刻など選択肢が確定している入力に使う。面だけは `--input-background` ではなく `--popover` を使う（ブラウザが開いた一覧の背景に select 自身の background-color を使うため、ダークの半透明な白だと一覧が白く潰れる） |
 | `tabs.tsx` | segmented control。manual activation（矢印はフォーカス移動のみ、Enter/Space/クリックで確定）。タブ切り替えのたびに API を叩くため automatic activation は使わない |
 | `alert.tsx` | Alert / AlertTitle / AlertDescription |
 | `skeleton.tsx` | Skeleton（プレースホルダ）と SkeletonGroup（読み上げラベル付きの包み） |
@@ -170,7 +167,7 @@ segmented control の選択タブ = `shadow-xs`）に限る。
 共通コンポーネント（`ui/` の外）:
 
 - `MonthNav.tsx` — カレンダーと給与計算で共有する月送り。**画面ごとに作り直さない。**
-  その月が画面の主対象なら `as="h2"` を渡して見出しにする。
+  年月の見出しと前月・今日・翌月の操作をまとめる。
 - `ThemeToggle.tsx` — ライト / ダーク / OS設定の radiogroup。
 
 ## Icons
@@ -181,14 +178,11 @@ Material Symbols は使わない（撤去済み）。
 
 ## 依存の方針
 
-shadcn/ui の CLI・Radix UI・CVA・tailwind-merge は導入しない。
-トークンと薄いプリミティブだけを自前で持ち、外部依存は `lucide-react` のみに保つ。
-Radix が必要になるほど複雑な要件（複数レイヤーの Dialog、仮想リストの Combobox 等）が
-出てきた時点で、改めてこのファイルを更新して判断する。
+Web版は公式 shadcn/ui の New York / Neutral（Tailwind v4）。`apps/web/components.json` と `@/` エイリアスを使う。公式レジストリ `https://ui.shadcn.com/r/styles/new-york-v4/` の部品を `apps/web/src/components/ui/` に置き、`radix-ui`、`class-variance-authority`、`clsx`、`tailwind-merge`、`lucide-react` を使う。追加時は `apps/web` で `npx shadcn@latest add <部品名>`。更新時は無条件に上書きせず、Button の既定 `type="button"`、CardContent の padding、和文入力、SkeletonGroup、タップ領域を保つ。Tabs・Popover・Dialog はキーボード操作と既存のフォーカス制御を保つためアプリ専用の実装。
 
 単一レイヤーの Dialog はネイティブ `<dialog>` で自前実装した（2026-09）。
 フォーカストラップを手書きせずに済むため。Dialog の上に Dialog を重ねる要件が出たら、
-そのときに Radix を入れるか判断する。
+そのときに Radix Dialog への移行を検討する。
 
 ## Android版（apps/android）
 
@@ -212,7 +206,7 @@ Radix が必要になるほど複雑な要件（複数レイヤーの Dialog、�
 ## 画面が共有しなければならないもの
 
 - ヘッダーの構造（タイトル + ThemeToggle + segmented control タブ）
-- Card の見た目（border + bg-card + rounded-lg、影なし）
+- Card の見た目（Web版は border + bg-card + rounded-xl + shadow-sm）
 - primary の色と使いどころ（選択状態・主ボタンのみ）
 - タイポの階層と `.tabular`
 - Skeleton / Alert / 空状態の型

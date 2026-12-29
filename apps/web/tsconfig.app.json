@@ -12,6 +12,7 @@
     "moduleResolution": "bundler",
     // @rakushifu/core は "rakushifu-source" 条件で src の TS を指す（dist はビルドしなくてよい）
     "customConditions": ["rakushifu-source"],
+    "paths": { "@/*": ["./src/*"] },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",

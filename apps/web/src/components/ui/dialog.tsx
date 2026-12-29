@@ -90,7 +90,7 @@ export function Dialog({
         if (event.target === dialogRef.current) onOpenChange(false);
       }}
       className={cn(
-        'bg-card text-card-foreground m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border p-0 shadow-md',
+        'bg-card text-card-foreground m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg border p-0 shadow-md',
         'backdrop:bg-overlay',
         className
       )}

@@ -1,4 +1,10 @@
-@import "tailwindcss";
+/* Hallmark · checked: 2026-12-29 · genre: modern-minimal · shape: app screen
+ * theme: shadcn/ui Neutral · built: the project · redesign: polish · v2.0.0
+ * finish-review: subagent · 3 findings · 3 resolved · gap: none */
+/* Hallmark · reworded "ログイン" to "らくしふにログイン" · combine the account hint and heading */
+/* Hallmark · dismissed F18 · shadcn/ui data-slot identifies form labels, separators and other components, not image placeholders. */
+/* Hallmark · reworded "給料見込み" to "見込み給与" · match the calendar label */
+@import "tailwindcss" source("./");
 
 /* .dark クラス（明示選択）と OS のダーク設定の両方で dark: を発火させる。
  * 単純な (&:is(.dark *)) だと theme='system' のときトークンだけ暗くなり、
@@ -20,6 +26,8 @@
  * --------------------------------------------------------------- */
 :root {
   --radius: 0.625rem;
+  /* 罫線より入力欄の境界を強く。明暗どちらでも背景に対して 3:1 以上を保つ。 */
+  --field-edge: color-mix(in oklab, var(--foreground) 51%, var(--card));
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -152,7 +160,8 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
+  --color-muted-foreground: color-mix(in oklab, var(--muted-foreground) 90%, var(--foreground));
+  --color-field-edge: var(--field-edge);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -186,12 +195,43 @@
   }
 
   html {
+    scroll-padding-top: 8rem;
+    scrollbar-color: var(--muted-foreground) var(--background);
+    caret-color: var(--foreground);
     overflow-x: clip;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
     overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  h1, h2, h3, h4 {
+    min-width: 0;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled), select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:enabled:active {
+    opacity: 0.75;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
   }
 
   /* 数値が縦に並ぶ画面なので、桁を揃える */

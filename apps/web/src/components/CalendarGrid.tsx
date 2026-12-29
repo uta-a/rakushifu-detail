@@ -1,8 +1,6 @@
-import { useMemo } from 'react';
-import type { CalendarShift, DayMark } from '@rakushifu/core';
-import { buildMonthGrid, getDayMark, shiftMonth, WEEKDAY_LABELS } from '@rakushifu/core';
-import { MonthNav } from './MonthNav';
+import { buildMonthGrid, getDayMark, WEEKDAY_LABELS, type CalendarShift } from '@rakushifu/core';
 import { cn } from '../lib/cn';
+import { formatEnd } from '../lib/shiftDisplay';
 
 interface CalendarGridProps {
   year: number;
@@ -11,46 +9,11 @@ interface CalendarGridProps {
   selectedDate: string;
   todayDate: string;
   onSelectDate: (date: string) => void;
-  onPrevMonth: () => void;
-  onNextMonth: () => void;
 }
 
-const MAX_DOTS = 3;
-
-/** api/shifts.ts が受け付ける年の範囲。範囲外に移動できないようボタンを無効化する */
-const MIN_YEAR = 2000;
-const MAX_YEAR = 2100;
-
-/** 曜日色は日・土のみ。それ以外は前面色に揃える */
-function getWeekdayColor(weekday: number): string {
-  if (weekday === 0) return 'text-sunday';
-  if (weekday === 6) return 'text-saturday';
-  return 'text-foreground';
-}
-
-function getHeaderColor(weekday: number): string {
-  if (weekday === 0) return 'text-sunday';
-  if (weekday === 6) return 'text-saturday';
-  return 'text-muted-foreground';
-}
-
-function getCircleClass(isSelected: boolean, isToday: boolean, weekday: number): string {
-  // 選択日は塗り、今日は輪郭。両方が重なる日は塗りを優先する
-  if (isSelected) return 'bg-primary text-primary-foreground font-semibold';
-  if (isToday) return cn('ring-1 ring-foreground/40 font-semibold', getWeekdayColor(weekday));
-  return getWeekdayColor(weekday);
-}
-
-/** 印を出すのは勤務シフトがある日のみ。休みの日は数字だけにする */
-function getDotCount(mark: DayMark, workCount: number): number {
-  if (mark === 'work') return Math.min(workCount, MAX_DOTS);
-  return 0;
-}
-
-function getMarkLabel(mark: DayMark, workCount: number): string {
-  if (mark === 'work') return ` シフト${workCount}件`;
-  if (mark === 'off') return ' 休み';
-  return '';
+function weekend(day: number) {
+  if (day === 0) return 'text-sunday';
+  if (day === 6) return 'text-saturday';
 }
 
 export function CalendarGrid({
@@ -60,91 +23,96 @@ export function CalendarGrid({
   selectedDate,
   todayDate,
   onSelectDate,
-  onPrevMonth,
-  onNextMonth,
 }: CalendarGridProps) {
-  const weeks = useMemo(() => buildMonthGrid(year, month), [year, month]);
-  const prevDisabled = shiftMonth(year, month, -1).year < MIN_YEAR;
-  const nextDisabled = shiftMonth(year, month, 1).year > MAX_YEAR;
-
   return (
-    <div className="space-y-1">
-      <MonthNav
-        year={year}
-        month={month}
-        onPrev={onPrevMonth}
-        onNext={onNextMonth}
-        prevDisabled={prevDisabled}
-        nextDisabled={nextDisabled}
-      />
-
-      <table className="tabular w-full table-fixed">
-        <caption className="sr-only">
-          {year}年{month}月のシフトカレンダー
-        </caption>
-        <thead>
-          <tr className="border-b">
-            {WEEKDAY_LABELS.map((label, weekday) => (
-              <th
-                key={label}
-                scope="col"
-                className={cn('py-2 text-xs font-medium', getHeaderColor(weekday))}
-              >
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {weeks.map((week, weekIndex) => (
-            <tr key={weekIndex}>
-              {week.map((cell, weekday) => {
-                if (cell.date === null || cell.day === null) {
-                  return <td key={weekday} className="p-0" />;
-                }
-                const date = cell.date;
-                const shifts = shiftsByDate.get(date);
-                const mark = getDayMark(shifts);
-                const isSelected = date === selectedDate;
-                const isToday = date === todayDate;
-                const workCount = shifts?.filter((s) => !s.detail.isOff).length ?? 0;
-                const dotCount = getDotCount(mark, workCount);
-
-                return (
-                  <td key={weekday} className="p-0">
-                    <button
-                      type="button"
-                      onClick={() => onSelectDate(date)}
-                      aria-pressed={isSelected}
-                      aria-current={isToday ? 'date' : undefined}
-                      aria-label={`${year}年${month}月${cell.day}日 ${WEEKDAY_LABELS[weekday]}曜日${getMarkLabel(mark, workCount)}`}
-                      className={cn(
-                        'flex h-14 w-full flex-col items-center justify-center gap-1 rounded-md',
-                        'transition-colors duration-150 ease-out',
-                        'hover:bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
-                      )}
-                    >
+    <table className="tabular w-full table-fixed border-collapse">
+      <caption className="sr-only">
+        {year}年{month}月のシフトカレンダー
+      </caption>
+      <thead className="bg-muted/50 text-muted-foreground">
+        <tr>
+          {WEEKDAY_LABELS.map((label, weekday) => (
+            <th
+              key={label}
+              scope="col"
+              className={cn(
+                'h-9 text-xs font-medium sm:h-11 sm:pl-3 sm:text-left sm:text-sm xl:pl-4',
+                weekend(weekday)
+              )}
+            >
+              {label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {buildMonthGrid(year, month).map((week, i) => (
+          <tr key={i} className="divide-x border-t">
+            {week.map(({ date, day }, weekday) => {
+              if (!date) return <td key={weekday} className="bg-muted/30 p-0" />;
+              const shifts = shiftsByDate.get(date);
+              const work = shifts?.filter(({ detail }) => !detail.isOff) ?? [];
+              const first = work[0]?.detail;
+              const selected = date === selectedDate;
+              const today = date === todayDate;
+              const label = first
+                ? work.map(({ detail }) => `${detail.startTime}〜${formatEnd(detail)}`).join('、')
+                : getDayMark(shifts) === 'off'
+                  ? '休み'
+                  : 'シフトなし';
+              return (
+                <td key={weekday} className="p-0 align-top">
+                  <button
+                    type="button"
+                    onClick={() => onSelectDate(date)}
+                    aria-label={`${year}年${month}月${day}日 ${WEEKDAY_LABELS[weekday]}曜日 ${label}`}
+                    aria-pressed={selected}
+                    aria-current={today ? 'date' : undefined}
+                    className={cn(
+                      'flex h-16 w-full flex-col items-center gap-1 py-1.5 transition-colors',
+                      'sm:h-24 sm:items-start sm:gap-3 sm:px-3 sm:py-3 xl:h-[6.75rem] xl:px-4',
+                      'focus-visible:-outline-offset-4 focus-visible:outline-2 focus-visible:outline-current',
+                      selected ? 'bg-primary text-primary-foreground' : 'hover:bg-accent/60'
+                    )}
+                  >
+                    <span className="relative flex w-full items-center justify-center sm:justify-between">
                       <span
                         className={cn(
-                          'flex h-8 w-8 items-center justify-center rounded-full text-sm',
-                          getCircleClass(isSelected, isToday, weekday)
+                          'text-sm sm:text-base',
+                          !selected && weekend(weekday),
+                          today && 'underline decoration-2 underline-offset-2',
+                          (today || selected) && 'font-semibold'
                         )}
                       >
-                        {cell.day}
+                        {day}
                       </span>
-                      <span className="flex h-1.5 items-center gap-1" aria-hidden="true">
-                        {Array.from({ length: dotCount }, (_, i) => (
-                          <span key={i} className="bg-work h-1.5 w-1.5 rounded-full" />
-                        ))}
+                      {work.length > 1 && (
+                        <span className="absolute right-0.5 text-xs sm:static">
+                          +<span className="hidden sm:inline">{work.length - 1}</span>
+                        </span>
+                      )}
+                    </span>
+                    {first && (
+                      <span
+                        className={cn(
+                          'flex flex-col text-[11px] leading-[1.35] whitespace-nowrap max-[360px]:tracking-[-0.05em] sm:text-left sm:text-xs xl:flex-row',
+                          selected ? 'font-semibold' : 'font-medium'
+                        )}
+                      >
+                        <span>{first.startTime}</span>
+                        <span className={cn(!selected && 'max-xl:text-muted-foreground')}>
+                          <span className="hidden xl:inline">〜</span>
+                          {formatEnd(first)}
+                        </span>
                       </span>
-                    </button>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                    )}
+                  </button>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

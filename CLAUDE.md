@@ -87,7 +87,7 @@ cookie はサーバーに保存せずフロントの sessionStorage のみで保
 - プリミティブは `src/components/ui/`（button, card, input, label, tabs, alert,
   skeleton, badge, popover）。新しい見た目が要るときは画面側で className を組まず、
   ここに variant を足す。
-- 外部依存は `lucide-react` のみ。Radix UI / CVA / tailwind-merge は入れない。
+- Web版は公式 shadcn/ui（New York / Neutral、`apps/web/components.json`）。`radix-ui`、CVA、`clsx`、`tailwind-merge` と `lucide-react` を使う。部品を更新するときは `design.md` のプロジェクト固有の仕様を維持する。
 - 読み込み中は Skeleton（スピナーは使わない）、エラーは `Alert variant="destructive"`。
 - 金額・時間を出す要素には `.tabular` を付ける。
 

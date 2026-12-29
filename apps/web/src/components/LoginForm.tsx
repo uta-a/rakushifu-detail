@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import { Button } from './ui/button';
-import { Card, CardContent } from './ui/card';
+import { Card, CardContent, CardHeader } from './ui/card';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Alert, AlertDescription } from './ui/alert';
@@ -14,6 +14,7 @@ interface LoginFormProps {
 export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   const [employeeId, setEmployeeId] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,66 +45,78 @@ export function LoginForm({ onLoginSuccess }: LoginFormProps) {
   };
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 px-4 py-10">
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">らくしふツール</h1>
-          <p className="text-muted-foreground text-sm">
-            従業員IDとパスワードでシフトを取得します
-          </p>
-        </div>
+    <main className="bg-muted/30 flex min-h-dvh flex-col px-4 py-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between lg:px-2">
+        <h1 className="text-base font-semibold tracking-tight sm:text-lg">らくしふツール</h1>
         <ThemeToggle />
       </div>
+      <div className="mx-auto my-auto w-full max-w-[26rem] space-y-5 py-8 sm:pb-16">
+        <Card>
+          <CardHeader>
+            <h2 className="text-lg font-semibold tracking-tight sm:text-xl">らくしふにログイン</h2>
+          </CardHeader>
+          <CardContent padding="below-header">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="employeeId">従業員ID</Label>
+                <Input
+                  id="employeeId"
+                  type="text"
+                  autoComplete="username"
+                  value={employeeId}
+                  onChange={(e) => setEmployeeId(e.target.value)}
+                  aria-invalid={!!error || undefined}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="password">パスワード</Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    className="pr-12"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={!!error || undefined}
+                    required
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    className="text-muted-foreground absolute top-0 right-0"
+                    aria-label={showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
+                    onClick={() => setShowPassword(!showPassword)}
+                  >
+                    {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </Button>
+                </div>
+              </div>
 
-      <Card>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="employeeId">従業員ID</Label>
-              <Input
-                id="employeeId"
-                type="text"
-                autoComplete="username"
-                value={employeeId}
-                onChange={(e) => setEmployeeId(e.target.value)}
-                aria-invalid={!!error || undefined}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">パスワード</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-invalid={!!error || undefined}
-                required
-              />
-            </div>
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle aria-hidden="true" />
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
 
-            {error && (
-              <Alert variant="destructive">
-                <AlertCircle aria-hidden="true" />
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
+              <Button type="submit" disabled={loading} className="w-full">
+                {loading ? 'ログイン中…' : 'ログイン'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-              {loading ? 'ログイン中...' : 'ログイン'}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      {/* autoComplete を付けているので、保存しないのが「このツール」であることを明示する。
+        {/* autoComplete を付けているので、保存しないのが「このツール」であることを明示する。
           ブラウザのパスワードマネージャによる保存は別で、こちらでは制御できない */}
-      <p className="text-muted-foreground text-center text-xs">
-        このツールは認証情報を保存しません（ブラウザの保存機能は別です）。
-        取得したセッションはタブを閉じると破棄されます。
-      </p>
-    </div>
+        <p className="text-muted-foreground text-center text-xs leading-relaxed text-pretty">
+          このツールは従業員IDとパスワードを保存しません。
+          <br />
+          タブを閉じるとログイン状態が解除されます。
+        </p>
+      </div>
+    </main>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Square, SquareCheck } from 'lucide-react';
 import type { DayKind, BulkRule, TimeRange } from '@rakushifu/core';
 import { formatAsMin, WEEKDAY_LABELS } from '@rakushifu/core';
 import { cn } from '../lib/cn';
@@ -63,13 +64,14 @@ export function ShiftSubmitBulkDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="一括入力"
-      description="選んだ曜日にまとめて希望を入れます。確定済みの日は変わりません。"
+      description="選んだ曜日の希望を上書きします。確定済みの日は変わりません。"
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" className="h-11 sm:h-9" onClick={() => onOpenChange(false)}>
             キャンセル
           </Button>
-          <Button size="sm" disabled={weekdays.length === 0} onClick={handleApply}>
+          <Button className="h-11 sm:h-9" disabled={weekdays.length === 0} onClick={handleApply}>
             適用
           </Button>
         </>
@@ -81,12 +83,17 @@ export function ShiftSubmitBulkDialog({
           <Button
             variant="ghost"
             size="sm"
+            className="h-11 sm:h-9"
             onClick={() => setWeekdays(allSelected ? [] : ALL_WEEKDAYS)}
           >
             {allSelected ? 'すべて解除' : 'すべて選択'}
           </Button>
         </div>
-        <div role="group" aria-labelledby="bulk-weekdays-label" className="flex flex-wrap gap-1">
+        <div
+          role="group"
+          aria-labelledby="bulk-weekdays-label"
+          className="grid grid-cols-7 gap-1 sm:gap-2"
+        >
           {ALL_WEEKDAYS.map((weekday) => {
             const selected = weekdays.includes(weekday);
             return (
@@ -95,7 +102,7 @@ export function ShiftSubmitBulkDialog({
                 size="sm"
                 variant={selected ? 'default' : 'outline'}
                 aria-pressed={selected}
-                className={cn('w-10', !selected && weekdayColor(weekday))}
+                className={cn('h-11 min-w-0 px-0 sm:h-9', !selected && weekdayColor(weekday))}
                 onClick={() => toggleWeekday(weekday)}
               >
                 {WEEKDAY_LABELS[weekday]}
@@ -106,13 +113,18 @@ export function ShiftSubmitBulkDialog({
       </div>
 
       <div className="space-y-2">
-        <Label id="bulk-kind-label">入れる内容</Label>
-        <div role="group" aria-labelledby="bulk-kind-label" className="flex flex-wrap gap-1">
+        <Label id="bulk-kind-label">希望</Label>
+        <div
+          role="group"
+          aria-labelledby="bulk-kind-label"
+          className="grid grid-cols-[1fr_1fr_minmax(max-content,1.5fr)] gap-2"
+        >
           {KINDS.map(({ value, label }) => (
             <Button
               key={value}
               size="sm"
               variant={kind === value ? 'default' : 'outline'}
+              className="h-11 px-2 sm:h-9"
               aria-pressed={kind === value}
               onClick={() => setKind(value)}
             >
@@ -124,11 +136,15 @@ export function ShiftSubmitBulkDialog({
 
       {kind === 'work' && (
         <div className="space-y-2">
-          <Label id="bulk-time-label">時間</Label>
-          <div aria-labelledby="bulk-time-label" className="flex items-center gap-2">
+          <Label id="bulk-time-label">勤務時間</Label>
+          <div
+            role="group"
+            aria-labelledby="bulk-time-label"
+            className="grid grid-cols-[1fr_auto_1fr] items-center gap-2"
+          >
             <Select
               aria-label="一括入力の開始時刻"
-              className="h-9"
+              className="tabular h-11 w-full sm:h-9"
               value={startAsMin}
               onChange={(e) => {
                 const value = Number(e.target.value);
@@ -142,10 +158,12 @@ export function ShiftSubmitBulkDialog({
                 </option>
               ))}
             </Select>
-            <span className="text-muted-foreground text-sm">〜</span>
+            <span aria-hidden="true" className="text-muted-foreground text-sm">
+              〜
+            </span>
             <Select
               aria-label="一括入力の終了時刻"
-              className="h-9"
+              className="tabular h-11 w-full sm:h-9"
               value={endAsMin}
               onChange={(e) => setEndAsMin(Number(e.target.value))}
             >
@@ -158,15 +176,19 @@ export function ShiftSubmitBulkDialog({
                 ))}
             </Select>
           </div>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            曜日ごとの勤務可能時間に合わせて、開始・終了時刻を調整します。
+          </p>
         </div>
       )}
 
       <Button
-        variant={onlyEmpty ? 'default' : 'outline'}
-        size="sm"
+        variant="ghost"
+        className="h-11 w-full justify-start gap-2 px-2 sm:h-9"
         aria-pressed={onlyEmpty}
         onClick={() => setOnlyEmpty((v) => !v)}
       >
+        {onlyEmpty ? <SquareCheck aria-hidden="true" /> : <Square aria-hidden="true" />}
         未入力の日だけに適用
       </Button>
     </Dialog>

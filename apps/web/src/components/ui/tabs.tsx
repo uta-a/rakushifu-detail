@@ -95,12 +95,12 @@ export function Tabs<T extends string>({
             onClick={() => onValueChange(item.value)}
             onFocus={() => setFocusedOverride(item.value)}
             className={cn(
-              'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md px-2',
-              'text-xs font-medium whitespace-nowrap sm:text-sm',
+              'inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-1 sm:px-5 md:flex-auto pointer-coarse:h-11',
+              'text-sm font-medium whitespace-nowrap',
               'transition-colors duration-150 ease-out',
-              'outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              '[&_svg]:size-4 [&_svg]:shrink-0',
-              selected ? 'bg-background text-foreground shadow-xs' : 'hover:text-foreground'
+              'focus-visible:outline-2 focus-visible:outline-foreground',
+              '[&_svg]:size-4 [&_svg]:shrink-0 max-[380px]:[&_svg]:hidden',
+              selected ? 'bg-background text-foreground font-semibold shadow-xs' : 'hover:text-foreground'
             )}
           >
             {item.icon}

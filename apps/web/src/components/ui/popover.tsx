@@ -101,7 +101,7 @@ export function Popover({
           aria-label={label}
           className={cn(
             'bg-popover text-popover-foreground absolute top-[calc(100%+0.5rem)] z-20',
-            'w-72 max-w-[calc(100vw-2rem)] rounded-lg border p-4 shadow-md',
+            'w-72 max-w-[calc(100vi-2rem)] rounded-lg border p-4 shadow-md',
             align === 'end' ? 'right-0' : 'left-0',
             className
           )}
